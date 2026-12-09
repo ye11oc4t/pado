@@ -176,6 +176,27 @@
     .scroll-hide::-webkit-scrollbar { display: none; }
     .scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
     input[type="range"] { accent-color: #9945FF; }
+    .risk-layer-btn,
+    .weather-preset-btn,
+    .risk-card {
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, opacity 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .risk-layer-btn { border: 1px solid transparent; }
+    .risk-layer-btn[data-active="true"] { border-color: currentColor; box-shadow: inset 0 0 0 1px currentColor, 0 8px 22px rgba(15, 23, 42, 0.08); }
+    .risk-layer-btn[data-active="false"] { opacity: 0.52; filter: saturate(0.25); }
+    .risk-layer-btn:active,
+    .weather-preset-btn:active,
+    .risk-card:active { transform: scale(0.975); }
+    .weather-preset-btn { border: 1px solid var(--border-soft); color: var(--text-mute); background: var(--card-bg); }
+    .weather-preset-btn[data-active="true"] { color: #FFFFFF; border-color: #191F28; background: #191F28; box-shadow: 0 8px 18px rgba(25, 31, 40, 0.18); }
+    body.dark-app .weather-preset-btn[data-active="true"] { color: #08111F; border-color: #14F195; background: #14F195; }
+    .risk-card[data-active="true"] { border-color: #9945FF !important; box-shadow: 0 0 0 2px rgba(153, 69, 255, 0.18), 0 16px 30px rgba(15, 23, 42, 0.10); }
+    .risk-layer-btn:focus-visible,
+    .weather-preset-btn:focus-visible,
+    .risk-card:focus-visible { outline: 3px solid rgba(153, 69, 255, 0.35); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .risk-layer-btn, .weather-preset-btn, .risk-card { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -439,28 +460,71 @@
       <!-- VIEW 3: 리스크 (Mopsus 기상/위험해역 케이스북 + Nullschool 제어)     -->
       <!-- =================================================================== -->
       <section id="view-risk" class="app-view hidden space-y-4">
-        <div class="app-card p-5 space-y-3.5">
-          <div>
-            <h2 class="text-[19px] font-extrabold">해양 기상 및 위험해역</h2>
-            <p class="text-[14px] mt-0.5" style="color: var(--text-mute);">상단 3D 지구본의 해류와 위험해역을 실시간으로 제어해요</p>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-[14px] font-bold">
-            <button id="btn-wind-layer" type="button" class="p-3.5 rounded-2xl text-left bg-[#14F195]/16 text-[#00A862] cursor-pointer">
-              <div class="flex justify-between"><span>바람과 해류</span><span id="wind-state-lbl">ON</span></div>
-            </button>
-            <button id="btn-risk-layer" type="button" class="p-3.5 rounded-2xl text-left bg-[#F04452]/14 text-[#F04452] cursor-pointer">
-              <div class="flex justify-between"><span>위험해역</span><span id="risk-state-lbl">ON</span></div>
-            </button>
-          </div>
-          <div class="app-subtle p-3.5 space-y-2">
-            <div class="flex justify-between text-[13px] font-bold">
-              <span style="color: var(--text-sub);">해상 풍속</span>
-              <span id="wind-speed-readout" class="text-[#9945FF]">평시 14kt</span>
+        <div class="app-card p-5 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-[19px] font-extrabold">해양 리스크 관제</h2>
+              <p class="text-[13px] mt-0.5" style="color: var(--text-mute);">설정을 바꾸면 위 3D 지구본과 운항 지표가 바로 갱신돼요</p>
             </div>
-            <input id="wind-speed-slider" type="range" min="1" max="3" step="0.5" value="1" class="w-full cursor-pointer" />
+            <span class="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#14F195]/16 text-[#00A862]"><span class="w-1.5 h-1.5 rounded-full bg-[#14F195]"></span>LIVE</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-[14px] font-bold">
+            <button id="btn-wind-layer" type="button" aria-pressed="true" data-active="true" class="risk-layer-btn p-3.5 rounded-2xl text-left bg-[#14F195]/16 text-[#00A862] cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2"><i data-lucide="wind" class="w-4 h-4"></i>바람·해류</span>
+                <span id="wind-state-lbl">ON</span>
+              </div>
+            </button>
+            <button id="btn-risk-layer" type="button" aria-pressed="true" data-active="true" class="risk-layer-btn p-3.5 rounded-2xl text-left bg-[#F04452]/14 text-[#F04452] cursor-pointer">
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4"></i>위험해역</span>
+                <span id="risk-state-lbl">ON</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="grid grid-cols-3 gap-2 text-[13px] font-extrabold">
+              <button type="button" data-weather-mode="calm" data-active="true" class="weather-preset-btn rounded-xl py-2.5 cursor-pointer">평시</button>
+              <button type="button" data-weather-mode="advisory" data-active="false" class="weather-preset-btn rounded-xl py-2.5 cursor-pointer">주의보</button>
+              <button type="button" data-weather-mode="typhoon" data-active="false" class="weather-preset-btn rounded-xl py-2.5 cursor-pointer">태풍</button>
+            </div>
+            <div class="app-subtle p-3.5 space-y-2">
+              <div class="flex justify-between text-[13px] font-bold">
+                <span style="color: var(--text-sub);">해상 풍속</span>
+                <span id="wind-speed-readout" class="text-[#9945FF]">평시 14kt</span>
+              </div>
+              <input id="wind-speed-slider" aria-label="해상 풍속 단계" type="range" min="1" max="3" step="1" value="1" class="w-full cursor-pointer" />
+              <div class="flex justify-between text-[11px] font-semibold" style="color: var(--text-mute);"><span>14kt</span><span>28kt</span><span>48kt</span></div>
+            </div>
+          </div>
+
+          <div class="rounded-[20px] overflow-hidden border" style="border-color: var(--border-soft);">
+            <div class="p-4 flex items-center justify-between gap-4" style="background: var(--subtle-bg);">
+              <div>
+                <div class="text-[12px] font-bold" style="color: var(--text-mute);">운항 리스크</div>
+                <div class="flex items-end gap-1"><strong id="risk-score-value" class="text-[30px] leading-none text-[#00A862]">32</strong><span class="text-[13px] font-bold" style="color: var(--text-mute);">/100</span></div>
+              </div>
+              <div class="flex-1 max-w-[180px] space-y-1.5">
+                <div class="h-2 rounded-full bg-slate-300/35 overflow-hidden"><div id="risk-score-bar" class="h-full rounded-full bg-[#14F195] transition-all duration-300" style="width:32%"></div></div>
+                <div id="risk-summary-label" class="text-right text-[12px] font-extrabold text-[#00A862]">정상 운항 가능</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 divide-x text-center" style="border-color: var(--border-soft);">
+              <div class="py-3"><div class="text-[11px]" style="color: var(--text-mute);">풍속</div><strong id="wind-kt-value" class="text-[15px]">14kt</strong></div>
+              <div class="py-3"><div class="text-[11px]" style="color: var(--text-mute);">유의파고</div><strong id="wave-height-value" class="text-[15px]">1.2m</strong></div>
+              <div class="py-3"><div class="text-[11px]" style="color: var(--text-mute);">ETA 영향</div><strong id="delay-impact-value" class="text-[15px]">+2시간</strong></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3 px-1">
+            <div class="flex items-center gap-2 min-w-0"><span class="w-9 h-9 shrink-0 rounded-full bg-[#3182F6]/12 text-[#3182F6] grid place-items-center"><i data-lucide="route" class="w-4 h-4"></i></span><div class="min-w-0"><div class="text-[11px] font-bold" style="color: var(--text-mute);">추천 운항</div><div id="route-action-value" class="text-[13px] font-extrabold truncate">표준 항로 유지</div></div></div>
+            <button id="btn-reset-risk-view" type="button" class="shrink-0 px-3 py-2 rounded-xl text-[12px] font-extrabold bg-[#9945FF]/12 text-[#9945FF] cursor-pointer">전체 보기</button>
           </div>
         </div>
 
+        <div class="flex items-center justify-between px-1"><h3 class="text-[16px] font-extrabold">주요 위험해역</h3><span class="text-[12px] font-semibold" style="color: var(--text-mute);">카드를 누르면 3D 이동</span></div>
         <div id="risk-casebook-list" class="space-y-3"></div>
       </section>
 
@@ -583,15 +647,20 @@
       USLAX: { code: 'LA항', lat: 33.7167, lng: -118.4100, color: '#3182F6' }
     };
     const RISK_ZONES = [
-      { lat: 35.13, lng: 129.05, color: 0xfbbf24, radius: 0.45 },
-      { lat: 1.33, lng: 103.70, color: 0xfbbf24, radius: 0.42 },
-      { lat: 14.5, lng: 42.5, color: 0xf04452, radius: 0.55 }
+      { code: 'PORT-01', lat: 35.13, lng: 129.05, color: 0xfbbf24, radius: 0.45 },
+      { code: 'PORT-03', lat: 1.33, lng: 103.70, color: 0xfbbf24, radius: 0.42 },
+      { code: 'JWC-02', lat: 14.5, lng: 42.5, color: 0xf04452, radius: 0.55 }
     ];
     const RISK_CASEBOOK = [
-      { code: 'PORT-01', severity: '높음', color: 'amber', title: '부산항 (KRPUS) 접안 적체', lat: 35.1333, lng: 129.0500, metric: '지연율 59.1% (Sea-Intelligence)', impact: '단기 지연은 면책, 7일 이상 장기 적체 시 자동 보상해요.' },
-      { code: 'JWC-02', severity: '심각', color: 'red', title: '홍해 및 아덴만 분쟁해역', lat: 14.5, lng: 42.5, metric: '우회 시 10~14일 지연 및 추가보험료', impact: '유럽 항로 우회 확정 시 Tier 2 전액 보상이 발동해요.' },
-      { code: 'PORT-03', severity: '주의', color: 'amber', title: '싱가포르 환적 병목 구간', lat: 1.3333, lng: 103.7000, metric: '정시성 43.2%, 아시아 평균 7.28일 지연', impact: '높은 변동성 덕분에 보험료 프리미엄 수익이 가장 커요.' }
+      { code: 'PORT-01', icon: 'anchor', severity: '높음', color: 'amber', title: '부산항 접안 적체', lat: 35.1333, lng: 129.0500, metric: '지연율 59.1%', impact: '7일 이상 장기 적체 시 자동 보상 대상이에요.' },
+      { code: 'JWC-02', icon: 'shield-alert', severity: '심각', color: 'red', title: '홍해·아덴만 분쟁해역', lat: 14.5, lng: 42.5, metric: '우회 시 +10~14일', impact: '희망봉 우회가 확정되면 Tier 2 전액 보상이 발동해요.' },
+      { code: 'PORT-03', icon: 'container', severity: '주의', color: 'amber', title: '싱가포르 환적 병목', lat: 1.3333, lng: 103.7000, metric: '평균 +7.28일', impact: '환적 대기 변동성이 보험료에 즉시 반영돼요.' }
     ];
+    const WEATHER_PRESETS = {
+      calm: { label: '평시', multiplier: 1, windKts: 14, waveM: 1.2, delay: '+2시간', score: 32, summary: '정상 운항 가능', route: '표준 항로 유지', color: '#00A862', bar: '#14F195' },
+      advisory: { label: '주의보', multiplier: 2, windKts: 28, waveM: 3.8, delay: '+18시간', score: 61, summary: '감속 운항 필요', route: '대마도 동측 우회', color: '#D97706', bar: '#F59E0B' },
+      typhoon: { label: '태풍', multiplier: 3, windKts: 48, waveM: 7.2, delay: '+4.5일', score: 89, summary: '안전항 정박 권고', route: '부산항 대기 후 재출항', color: '#F04452', bar: '#F04452' }
+    };
 
     const state = {
       darkApp: false,
@@ -606,7 +675,9 @@
       focusTarget: 'global',
       showRiskZones: true,
       showWindStreamlines: true,
+      weatherMode: 'calm',
       windMultiplier: 1.0,
+      selectedRiskCode: null,
       esgDiscountBoosted: false,
       positions: [],
       ships: [
@@ -650,7 +721,7 @@
     };
 
     const EARTH_R = 5.0;
-    let scene, camera, renderer, earthGroup, riskGroup, windGroup, windParticles = [], probChart = null;
+    let scene, camera, renderer, earthGroup, riskGroup, riskMeshes = [], windGroup, windParticles = [], probChart = null;
     let shipGlobeMap = {}, portLabelEls = {}, vesselLabelEls = {}, clickableShipMeshes = [];
     let targetLat = 20, targetLng = 116, currentLat = 20, currentLng = 116, camRadius = 15.2, targetRadius = 15.2;
     let isDragging = false, dragDist = 0, lastX = 0, lastY = 0;
@@ -763,10 +834,11 @@
       ));
 
       riskGroup = new THREE.Group();
+      riskMeshes = [];
       RISK_ZONES.forEach(z => {
         const pos = latLngToVec3(z.lat, z.lng, EARTH_R + 0.03);
         const r = new THREE.Mesh(new THREE.RingGeometry(z.radius * 0.72, z.radius, 28), new THREE.MeshBasicMaterial({ color: z.color, side: THREE.DoubleSide, transparent: true, opacity: 0.52 }));
-        r.position.copy(pos); r.lookAt(pos.clone().multiplyScalar(2)); riskGroup.add(r);
+        r.position.copy(pos); r.lookAt(pos.clone().multiplyScalar(2)); r.userData.riskCode = z.code; riskGroup.add(r); riskMeshes.push(r);
       });
       earthGroup.add(riskGroup);
 
@@ -780,7 +852,7 @@
         const mat = new THREE.LineBasicMaterial({ color: Math.abs(lat0) > 30 ? 0x00D4FF : 0x14F195, transparent: true, opacity: 0.5 });
         const line = new THREE.Line(geo, mat);
         windGroup.add(line);
-        windParticles.push({ geo, lat: lat0, lng: lng0, speed, dirSign, phase: Math.random() * 6.28 });
+        windParticles.push({ geo, mat, lat: lat0, lng: lng0, speed, dirSign, phase: Math.random() * 6.28 });
       }
       earthGroup.add(windGroup);
 
@@ -829,12 +901,20 @@
         const t = clock.getElapsedTime();
         if (state.focusTarget === 'global' && !isDragging) targetLng += 0.06;
         if (riskGroup) riskGroup.visible = state.showRiskZones;
+        riskMeshes.forEach(mesh => {
+          const active = mesh.userData.riskCode === state.selectedRiskCode;
+          const pulse = active ? 1.45 + Math.sin(t * 4.2) * 0.12 : 1 + Math.sin(t * 2.2) * 0.04;
+          mesh.scale.setScalar(pulse);
+          mesh.material.opacity = active ? 0.96 : 0.48;
+        });
         if (windGroup) {
           windGroup.visible = state.showWindStreamlines;
           if (state.showWindStreamlines) {
             const maxD = Math.max(...state.ships.map(sh => sh.currentDelay));
             const boost = Math.max(state.windMultiplier, maxD >= 12 ? 2.4 : maxD >= 7 ? 1.5 : 1.0);
             windParticles.forEach(wp => {
+              wp.mat.opacity = Math.min(0.92, 0.28 + state.windMultiplier * 0.2);
+              wp.mat.color.setHex(state.windMultiplier >= 3 ? 0xf04452 : state.windMultiplier >= 2 ? 0xfbbf24 : (Math.abs(wp.lat) > 30 ? 0x00D4FF : 0x14F195));
               wp.lng = ((wp.lng + wp.dirSign * wp.speed * boost + 540) % 360) - 180;
               const arr = wp.geo.attributes.position.array;
               for (let k = 0; k < 7; k++) {
@@ -1008,26 +1088,75 @@
       `).join('');
     }
 
+    function currentWeather() {
+      return WEATHER_PRESETS[state.weatherMode] || WEATHER_PRESETS.calm;
+    }
+
+    function syncRiskControls(announce = false) {
+      const preset = currentWeather();
+      state.windMultiplier = preset.multiplier;
+      const slider = document.getElementById('wind-speed-slider');
+      if (slider) slider.value = String(preset.multiplier);
+
+      const windButton = document.getElementById('btn-wind-layer');
+      const riskButton = document.getElementById('btn-risk-layer');
+      if (windButton) { windButton.dataset.active = String(state.showWindStreamlines); windButton.setAttribute('aria-pressed', String(state.showWindStreamlines)); }
+      if (riskButton) { riskButton.dataset.active = String(state.showRiskZones); riskButton.setAttribute('aria-pressed', String(state.showRiskZones)); }
+      document.getElementById('wind-state-lbl').textContent = state.showWindStreamlines ? 'ON' : 'OFF';
+      document.getElementById('risk-state-lbl').textContent = state.showRiskZones ? 'ON' : 'OFF';
+      document.querySelectorAll('.weather-preset-btn').forEach(button => { button.dataset.active = String(button.dataset.weatherMode === state.weatherMode); });
+
+      document.getElementById('wind-speed-readout').textContent = `${preset.label} ${preset.windKts}kt`;
+      document.getElementById('wind-kt-value').textContent = `${preset.windKts}kt`;
+      document.getElementById('wave-height-value').textContent = `${preset.waveM.toFixed(1)}m`;
+      document.getElementById('delay-impact-value').textContent = preset.delay;
+      document.getElementById('risk-score-value').textContent = String(preset.score);
+      document.getElementById('risk-score-value').style.color = preset.color;
+      document.getElementById('risk-score-bar').style.width = `${preset.score}%`;
+      document.getElementById('risk-score-bar').style.background = preset.bar;
+      document.getElementById('risk-summary-label').textContent = preset.summary;
+      document.getElementById('risk-summary-label').style.color = preset.color;
+      document.getElementById('route-action-value').textContent = preset.route;
+
+      if (state.activeView === 'risk' && !state.selectedRiskCode) {
+        document.getElementById('hud-title').textContent = `${preset.label} 운항 리스크 ${preset.score}/100`;
+        document.getElementById('hud-sog-cog').textContent = `풍속 ${preset.windKts}kt · 파고 ${preset.waveM.toFixed(1)}m`;
+        const hudBar = document.getElementById('hud-prog-bar');
+        hudBar.style.width = `${preset.score}%`;
+        hudBar.style.background = preset.bar;
+      }
+      if (announce) showToast(`${preset.label} 해상 조건을 3D 지도에 반영했어요`, preset.score >= 80 ? 'error' : preset.score >= 50 ? 'info' : 'success');
+    }
+
     function renderRisk() {
       const root = document.getElementById('risk-casebook-list');
       root.innerHTML = RISK_CASEBOOK.map(c => `
-        <div data-fly-lat="${c.lat}" data-fly-lng="${c.lng}" data-fly-title="${c.title}" class="risk-card app-card p-4 space-y-1.5 cursor-pointer">
+        <button type="button" data-risk-code="${c.code}" data-active="${state.selectedRiskCode === c.code}" class="risk-card app-card w-full p-4 space-y-2 cursor-pointer text-left border">
           <div class="flex items-center justify-between">
-            <span class="px-2 py-0.5 rounded-full text-[12px] font-extrabold ${c.color === 'red' ? 'bg-[#F04452]/15 text-[#F04452]' : 'bg-amber-500/15 text-amber-600'}">${c.code} ${c.severity}</span>
-            <span class="text-[13px] font-bold text-[#9945FF]">3D 보기 →</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[12px] font-extrabold ${c.color === 'red' ? 'bg-[#F04452]/15 text-[#F04452]' : 'bg-amber-500/15 text-amber-600'}"><i data-lucide="${c.icon}" class="w-3.5 h-3.5"></i>${c.severity}</span>
+            <span class="inline-flex items-center gap-1 text-[13px] font-bold text-[#9945FF]">${state.selectedRiskCode === c.code ? '3D 표시 중' : '3D 보기'}<i data-lucide="crosshair" class="w-3.5 h-3.5"></i></span>
           </div>
-          <div class="text-[16px] font-extrabold">${c.title}</div>
-          <div class="text-[13px] font-bold" style="color: var(--text-sub);">${c.metric}</div>
+          <div class="flex items-center justify-between gap-3"><div class="text-[16px] font-extrabold">${c.title}</div><div class="shrink-0 text-[13px] font-extrabold" style="color: var(--text-sub);">${c.metric}</div></div>
           <div class="text-[13px]" style="color: var(--text-mute);">${c.impact}</div>
-        </div>
+        </button>
       `).join('');
       root.querySelectorAll('.risk-card').forEach(el => el.addEventListener('click', () => {
-        state.focusTarget = 'global';
-        targetLat = Number(el.dataset.flyLat); targetLng = Number(el.dataset.flyLng); targetRadius = 9.4;
-        document.getElementById('hud-title').textContent = el.dataset.flyTitle;
+        const risk = RISK_CASEBOOK.find(item => item.code === el.dataset.riskCode);
+        if (!risk) return;
+        state.selectedRiskCode = risk.code;
+        state.showRiskZones = true;
+        state.focusTarget = `risk:${risk.code}`;
+        targetLat = risk.lat; targetLng = risk.lng; targetRadius = 8.7;
+        syncRiskControls(false);
+        document.getElementById('hud-title').textContent = `3D · ${risk.title}`;
+        document.getElementById('hud-sog-cog').textContent = `${currentWeather().label} · ${risk.metric}`;
+        const hudBar = document.getElementById('hud-prog-bar'); hudBar.style.width = `${currentWeather().score}%`; hudBar.style.background = risk.color === 'red' ? '#F04452' : '#F59E0B';
         document.getElementById('app-scroll-body').scrollTo({ top: 0, behavior: 'smooth' });
-        showToast(`${el.dataset.flyTitle} 해역으로 이동했어요`);
+        showToast(`${risk.title}을 3D로 확대했어요`);
+        renderRisk();
       }));
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+      syncRiskControls(false);
     }
 
     function renderAgents() {
@@ -1112,6 +1241,7 @@
 
     function focusGlobeOn(targetId) {
       state.focusTarget = targetId;
+      state.selectedRiskCode = null;
       document.querySelectorAll('.dock-pill').forEach(b => {
         const active = b.dataset.focus === targetId;
         b.className = active
@@ -1139,6 +1269,8 @@
 
       document.querySelectorAll('.bottom-nav-btn').forEach(b => b.classList.toggle('bottom-nav-active', b.dataset.view === view));
       document.getElementById('app-scroll-body').scrollTo({ top: 0 });
+      if (view === 'home' && String(state.focusTarget).startsWith('risk:')) focusGlobeOn('global');
+      if (view === 'risk') syncRiskControls(false);
       if (view === 'trade') setTimeout(() => renderAll(), 30);
       lucide.createIcons();
     }
@@ -1231,15 +1363,28 @@
       });
       document.getElementById('btn-wind-layer').addEventListener('click', () => {
         state.showWindStreamlines = !state.showWindStreamlines;
-        document.getElementById('wind-state-lbl').textContent = state.showWindStreamlines ? 'ON' : 'OFF';
+        syncRiskControls(false);
+        showToast(`바람·해류 레이어를 ${state.showWindStreamlines ? '켰어요' : '껐어요'}`);
       });
       document.getElementById('btn-risk-layer').addEventListener('click', () => {
         state.showRiskZones = !state.showRiskZones;
-        document.getElementById('risk-state-lbl').textContent = state.showRiskZones ? 'ON' : 'OFF';
+        syncRiskControls(false);
+        showToast(`위험해역 레이어를 ${state.showRiskZones ? '켰어요' : '껐어요'}`);
       });
       document.getElementById('wind-speed-slider').addEventListener('input', e => {
-        state.windMultiplier = Number(e.target.value);
-        document.getElementById('wind-speed-readout').textContent = state.windMultiplier <= 1.2 ? '평시 14kt' : state.windMultiplier <= 2.2 ? '주의보 28kt' : '태풍급 48kt';
+        state.weatherMode = Number(e.target.value) === 1 ? 'calm' : Number(e.target.value) === 2 ? 'advisory' : 'typhoon';
+        syncRiskControls(false);
+      });
+      document.getElementById('wind-speed-slider').addEventListener('change', () => syncRiskControls(true));
+      document.querySelectorAll('.weather-preset-btn').forEach(button => button.addEventListener('click', () => {
+        state.weatherMode = button.dataset.weatherMode;
+        syncRiskControls(true);
+      }));
+      document.getElementById('btn-reset-risk-view').addEventListener('click', () => {
+        focusGlobeOn('global');
+        syncRiskControls(false);
+        renderRisk();
+        showToast('전체 운항 해역 보기로 돌아왔어요');
       });
 
       document.getElementById('btn-side-yes').addEventListener('click', () => { state.orderSide = 'yes'; updateTicket(); });
