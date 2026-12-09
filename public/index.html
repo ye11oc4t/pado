@@ -133,6 +133,19 @@
     }
     #globe-stage canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
     #globe-stage canvas:active { cursor: grabbing; }
+    .fallback-globe-scene { display:grid; height:100%; place-items:center; overflow:hidden; perspective:700px; }
+    .fallback-globe { position:relative; width:180px; height:180px; border-radius:50%; background:radial-gradient(circle at 32% 28%,rgba(85,145,255,.55),transparent 22%),radial-gradient(circle at 64% 52%,rgba(20,241,149,.38),transparent 16%),radial-gradient(circle at 42% 68%,rgba(153,69,255,.4),transparent 18%),repeating-linear-gradient(90deg,transparent 0 21px,rgba(112,180,255,.16) 22px 23px),repeating-linear-gradient(0deg,transparent 0 21px,rgba(112,180,255,.13) 22px 23px),#09234d; box-shadow:inset -28px -18px 44px rgba(0,0,0,.62),inset 16px 12px 30px rgba(59,130,246,.26),0 0 52px rgba(63,116,255,.5); animation:fallback-globe-drift 8s linear infinite; }
+    .fallback-globe:before,.fallback-globe:after { content:""; position:absolute; left:28px; right:26px; border:2px solid transparent; border-top-color:#14F195; border-radius:50%; filter:drop-shadow(0 0 5px #14F195); }
+    .fallback-globe:before { top:52px; height:72px; transform:rotate(18deg); }
+    .fallback-globe:after { top:72px; height:48px; border-top-color:#9945FF; transform:rotate(-24deg); }
+    .fallback-port { position:absolute; width:9px; height:9px; border:2px solid #fff; border-radius:50%; background:#14F195; box-shadow:0 0 0 5px rgba(20,241,149,.18),0 0 12px #14F195; }
+    .fallback-port.busan { left:118px; top:58px; }
+    .fallback-port.singapore { left:104px; top:112px; background:#00D4FF; }
+    .fallback-port.rotterdam { left:48px; top:58px; background:#9945FF; }
+    .fallback-ship { position:absolute; left:84px; top:77px; font-size:18px; filter:drop-shadow(0 0 7px #fff); animation:fallback-ship-route 3.2s ease-in-out infinite alternate; }
+    .fallback-globe-caption { position:absolute; bottom:18px; left:50%; transform:translateX(-50%); width:max-content; color:#fff; font-size:12px; font-weight:750; text-shadow:0 2px 8px #000; }
+    @keyframes fallback-globe-drift { to { background-position:44px 0,0 0,0 0,44px 0,0 0,0 0; } }
+    @keyframes fallback-ship-route { from { transform:translate(-20px,18px) rotate(-18deg); } to { transform:translate(24px,-14px) rotate(-18deg); } }
     .globe-label {
       position: absolute;
       transform: translate(-50%, -100%);
@@ -722,7 +735,7 @@
       const probe = document.createElement('canvas');
       const webgl = probe.getContext('webgl2') || probe.getContext('webgl') || probe.getContext('experimental-webgl');
       if (!webgl) {
-        c.innerHTML = '<div style="display:grid;height:100%;place-items:center;padding:24px;color:#CBD5E1;text-align:center"><div><strong style="display:block;color:#fff;font-size:18px">운항 지도 준비 중</strong><span style="display:block;margin-top:8px;font-size:13px">현재 브라우저에서는 자산·보험·DAO 데모를 계속 이용할 수 있어요.</span></div></div>';
+        c.innerHTML = '<div class="fallback-globe-scene" aria-label="부산 출발 친환경 선박 운항 지구본"><div class="fallback-globe"><i class="fallback-port busan"></i><i class="fallback-port singapore"></i><i class="fallback-port rotterdam"></i><span class="fallback-ship">🚢</span></div><span class="fallback-globe-caption">BUSAN · SINGAPORE · ROTTERDAM</span></div>';
         return;
       }
       const w = c.clientWidth || 380, h = c.clientHeight || 270;
@@ -1159,12 +1172,24 @@
     async function refreshBackendStatus() {
       const label = document.getElementById('solana-live-status');
       if (!label) return;
+      const startedAt = performance.now();
       try {
         const response = await fetch('/api/solana/status', { headers: { accept: 'application/json' } });
         const status = await response.json();
-        label.textContent = status.ok ? `Solana ${status.cluster} ${status.latencyMs}ms` : 'Solana 데모 모드';
+        if (!status.ok) throw new Error('backend rpc unavailable');
+        label.textContent = `Solana ${status.cluster} ${status.latencyMs}ms`;
       } catch {
-        label.textContent = 'Solana 데모 모드';
+        try {
+          const response = await fetch('https://api.devnet.solana.com', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 'pado-status', method: 'getHealth' })
+          });
+          const status = await response.json();
+          label.textContent = status.result === 'ok' ? `Solana devnet ${Math.round(performance.now() - startedAt)}ms` : 'Solana 데모 모드';
+        } catch {
+          label.textContent = 'Solana 데모 모드';
+        }
       }
     }
 
